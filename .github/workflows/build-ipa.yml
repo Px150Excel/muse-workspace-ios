@@ -1,0 +1,35 @@
+name: Build Unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build unsigned
+        run: |
+          xcodebuild -project MuseWorkspace.xcodeproj \
+            -scheme MuseWorkspace \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Package IPA
+        run: |
+          test -x build/Build/Products/Release-iphoneos/MuseWorkspace.app/MuseWorkspace
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/MuseWorkspace.app Payload/
+          zip -r MuseWorkspace-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MuseWorkspace-unsigned-ipa
+          path: MuseWorkspace-unsigned.ipa
